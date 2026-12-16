@@ -82,3 +82,18 @@ jobs:
           if [ -z "$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[].number')" ]; then
             gh issue create --title "$TITLE" --body "The scheduled datapath e2e failed against Cilium ${{ matrix.version }}: $RUN. See ADR-0010."
           fi
+
+  # The one e2e check a ruleset can require: the matrix rows are named after Cilium versions,
+  # which change with every release. A failed experimental row counts as success here
+  # (continue-on-error); a failed, cancelled or skipped required row fails this job.
+  result:
+    name: e2e
+    needs: e2e
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULT: ${{ needs.e2e.result }}
+        run: |
+          echo "e2e matrix: $RESULT"
+          [ "$RESULT" = success ]

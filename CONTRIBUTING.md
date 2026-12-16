@@ -63,6 +63,12 @@ commits reach `main` as you wrote them, with their hashes and their signatures; 
 and after addressing one, rebase it on `main`, fold every correction into the commit it corrects,
 and force-push.
 
+A ruleset on `main` merges a pull request only when its checks pass: build and tests, generated
+files, golangci-lint, the chart, the image build, the commit check, govulncheck and the datapath
+end-to-end suite. The suite is required through its `e2e` job, which sums up the matrix: a required
+Cilium row failing fails it, the experimental pre-release row does not. Nobody bypasses the ruleset,
+administrators included.
+
 The merge commit takes the pull request's title and description, so `git log --first-parent main`
 reads as one entry per pull request. Write the title as a Conventional Commits header, and describe
 what changes for a user, what you verified and how.
