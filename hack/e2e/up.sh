@@ -18,13 +18,13 @@
 # IPs" are TEST-NET-3 (203.0.113.0/24). Keep these values in step with test/e2e.
 set -euo pipefail
 
-CILIUM_VERSION=${CILIUM_VERSION:?set CILIUM_VERSION, e.g. 1.20.3}
+CILIUM_VERSION=${CILIUM_VERSION:?set CILIUM_VERSION, e.g. 1.20.5}
 CLUSTER=${E2E_CLUSTER:-heg-e2e}
-NODE_IMAGE=${E2E_NODE_IMAGE:-kindest/node:v1.36.4}
+NODE_IMAGE=${E2E_NODE_IMAGE:-kindest/node:v1.37.0}
 SUBNET=198.18.0.0/24
 ECHO_IP=198.18.0.200
-AGNHOST=registry.k8s.io/e2e-test-images/agnhost:2.61
-ALPINE=alpine:3.22
+AGNHOST=registry.k8s.io/e2e-test-images/agnhost:2.68.0
+ALPINE=alpine:3.25
 here=$(cd "$(dirname "$0")" && pwd)
 
 docker network inspect "$CLUSTER" >/dev/null 2>&1 || docker network create --subnet "$SUBNET" "$CLUSTER"

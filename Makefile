@@ -1,6 +1,6 @@
 IMG ?= ghcr.io/maarlab-rethinking/hcloud-egress-gateway-controller:dev
 CONTROLLER_GEN ?= go run sigs.k8s.io/controller-tools/cmd/controller-gen@v0.23.0
-GOLANGCI_LINT ?= go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+GOLANGCI_LINT ?= go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 CRD_REF_DOCS ?= go run github.com/elastic/crd-ref-docs@v0.3.0
 
 CHART := charts/hcloud-egress-gateway-controller
@@ -64,7 +64,7 @@ test:
 	go test ./...
 
 # Cilium datapath e2e on kind (ADR-0010). Needs docker, kind, helm, kubectl.
-CILIUM_VERSION ?= 1.20.3
+CILIUM_VERSION ?= 1.20.5
 e2e-up: ## kind cluster + Cilium $(CILIUM_VERSION) + upstream + simulated gateways
 	CILIUM_VERSION=$(CILIUM_VERSION) ./hack/e2e/up.sh
 e2e: ## run the e2e against the environment e2e-up brought up

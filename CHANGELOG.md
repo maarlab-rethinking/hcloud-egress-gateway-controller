@@ -6,9 +6,17 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-16
+
 ### Security
 - `golang.org/x/net` v0.65.0, which fixes GO-2026-7051 (CVE-2026-97044): converting a long,
   invalid hostname to ASCII could consume excessive CPU. The controller's API client reaches it.
+- The image is built with Go 1.27.5. The 0.2.8 image was built with Go 1.27.3, before the
+  standard library fixes in 1.27.4 and 1.27.5 (`net/http`, `mime/multipart`, `encoding/json`).
+
+### Changed
+- Dependencies: `k8s.io/*` v0.37.4, `sigs.k8s.io/controller-runtime` v0.25.3,
+  `hcloud-go` v2.54.0.
 
 ## [0.2.8] - 2026-10-29
 
@@ -78,7 +86,8 @@ All notable changes are recorded here. The format follows
 - `HetznerEgressGateway`: fixed egress source IPs for selected pods from Hetzner Cloud floating
   IPs, managed or bring-your-own, with a Cilium egress gateway or host-routing backend.
 
-[Unreleased]: https://github.com/maarlab-rethinking/hcloud-egress-gateway-controller/compare/v0.2.8...HEAD
+[Unreleased]: https://github.com/maarlab-rethinking/hcloud-egress-gateway-controller/compare/v0.2.9...HEAD
+[0.2.9]: https://github.com/maarlab-rethinking/hcloud-egress-gateway-controller/compare/v0.2.8...v0.2.9
 [0.2.8]: https://github.com/maarlab-rethinking/hcloud-egress-gateway-controller/compare/v0.2.7...v0.2.8
 [0.2.7]: https://github.com/maarlab-rethinking/hcloud-egress-gateway-controller/compare/v0.2.6...v0.2.7
 [0.2.6]: https://github.com/maarlab-rethinking/hcloud-egress-gateway-controller/compare/v0.2.5...v0.2.6
