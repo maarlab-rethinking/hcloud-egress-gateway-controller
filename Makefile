@@ -64,7 +64,7 @@ test:
 	go test ./...
 
 # Cilium datapath e2e on kind (ADR-0010). Needs docker, kind, helm, kubectl.
-CILIUM_VERSION ?= 1.20.3
+CILIUM_VERSION ?= 1.20.5
 e2e-up: ## kind cluster + Cilium $(CILIUM_VERSION) + upstream + simulated gateways
 	CILIUM_VERSION=$(CILIUM_VERSION) ./hack/e2e/up.sh
 e2e: ## run the e2e against the environment e2e-up brought up
