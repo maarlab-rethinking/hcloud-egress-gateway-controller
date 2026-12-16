@@ -1,4 +1,6 @@
-# The safety net for what ages after publishing. Go itself is not here: the docker
+# The safety net for what ages after publishing. Version updates only move the modules
+# go.mod requires directly; a vulnerable indirect one comes from the security updates
+# enabled on the repository. Go itself is not here: the docker
 # ecosystem bumps the golang image the release is built with, and CI follows the newest
 # patch release of GO_VERSION (see the workflows).
 version: 2
