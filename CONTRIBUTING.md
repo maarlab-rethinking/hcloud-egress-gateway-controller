@@ -32,8 +32,9 @@ CI builds with the newest patch release of the Go minor in `GO_VERSION` (`.githu
 with the `go` directive of `go.mod`, which is only the minimum and which nothing bumps when a patch
 release fixes the standard library. govulncheck runs on every push and daily, so a vulnerability
 published in Go or a dependency turns it red without a push. Dependabot proposes module, action and
-base image updates weekly; raise `GO_VERSION` with the Dockerfile's `golang` image when Go moves to a
-new minor.
+base image updates weekly, but only for the modules `go.mod` requires directly; its security updates,
+enabled on the repository, also open a pull request when a vulnerable module is indirect. Raise
+`GO_VERSION` with the Dockerfile's `golang` image when Go moves to a new minor.
 
 ## Documentation is part of the change
 

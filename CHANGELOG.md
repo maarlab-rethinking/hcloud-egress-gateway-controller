@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Security
+- `golang.org/x/net` v0.65.0, which fixes GO-2026-7051 (CVE-2026-97044): converting a long,
+  invalid hostname to ASCII could consume excessive CPU. The controller's API client reaches it.
+
 ## [0.2.8] - 2026-10-29
 
 ### Fixed
