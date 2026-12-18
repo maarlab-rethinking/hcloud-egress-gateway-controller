@@ -15,6 +15,7 @@ import (
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
@@ -104,10 +105,14 @@ func newTestReconciler(fh hcloud.Client, objs ...client.Object) *Reconciler {
 		WithStatusSubresource(&egressv1alpha1.HetznerEgressGateway{}).
 		WithObjects(objs...).Build()
 	return &Reconciler{
-		Client:          c,
-		Scheme:          s,
-		HCloud:          fh,
-		AgentImage:      "img:tag",
+		Client:     c,
+		Scheme:     s,
+		HCloud:     fh,
+		AgentImage: "img:tag",
+		AgentResources: corev1.ResourceRequirements{
+			Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("10m"), corev1.ResourceMemory: resource.MustParse("32Mi")},
+			Limits:   corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("64Mi")},
+		},
 		AgentSA:         "egress-sa",
 		Namespace:       "egress-system",
 		TokenSecretName: "hcloud-egress-token",
@@ -219,6 +224,12 @@ func TestEnsureStatefulSetsPerRegionAndGC(t *testing.T) {
 	// effective-cap set and can't create the egr0 interface (EPERM).
 	if c.SecurityContext.RunAsUser == nil || *c.SecurityContext.RunAsUser != 0 {
 		t.Fatalf("agent must run as root (runAsUser 0), got %v", c.SecurityContext.RunAsUser)
+	}
+	if got := c.Resources.Limits.Memory().String(); got != "64Mi" {
+		t.Fatalf("agent memory limit = %q, want the configured 64Mi", got)
+	}
+	if got := c.Resources.Requests.Cpu().String(); got != "10m" {
+		t.Fatalf("agent CPU request = %q, want the configured 10m", got)
 	}
 	if got := envValue(c.Env, "EGRESS_FLOATING_IPS"); got != "2:2.2.2.2,3:3.3.3.3" {
 		t.Fatalf("EGRESS_FLOATING_IPS = %q", got)
@@ -444,4 +455,24 @@ func stsNames(l appsv1.StatefulSetList) []string {
 		out = append(out, l.Items[i].Name)
 	}
 	return out
+}
+
+func TestParseResources(t *testing.T) {
+	res, err := parseResources("", `{"requests":{"cpu":"10m","memory":"32Mi"},"limits":{"memory":"64Mi"}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Requests.Cpu().String() != "10m" || res.Limits.Memory().String() != "64Mi" {
+		t.Fatalf("parsed %+v", res)
+	}
+	res, err = parseResources(`{"limits":{"memory":"1Gi"}}`, `{"limits":{"memory":"64Mi"}}`)
+	if err != nil || res.Limits.Memory().String() != "1Gi" {
+		t.Fatalf("the flag must win over the environment: %+v, %v", res, err)
+	}
+	if res, err = parseResources("", ""); err != nil || len(res.Requests)+len(res.Limits) != 0 {
+		t.Fatalf("no setting must mean no resources: %+v, %v", res, err)
+	}
+	if _, err = parseResources("", "{"); err == nil {
+		t.Fatal("invalid JSON must fail")
+	}
 }
