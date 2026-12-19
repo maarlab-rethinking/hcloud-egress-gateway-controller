@@ -7,6 +7,7 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -42,8 +43,9 @@ type Reconciler struct {
 	Scheme          *runtime.Scheme
 	HCloud          hcloud.Client
 	AgentImage      string
-	AgentSA         string // ServiceAccount the agent pods run under (has node RBAC)
-	Namespace       string // where agent StatefulSets are created (controller ns)
+	AgentResources  corev1.ResourceRequirements // requests and limits of the agent container
+	AgentSA         string                      // ServiceAccount the agent pods run under (has node RBAC)
+	Namespace       string                      // where agent StatefulSets are created (controller ns)
 	TokenSecretName string
 	TokenSecretKey  string
 }
@@ -227,9 +229,10 @@ func (r *Reconciler) ensureStatefulSet(ctx context.Context, heg *egressv1alpha1.
 			}},
 		}}
 		sts.Spec.Template.Spec.Containers = []corev1.Container{{
-			Name:  "agent",
-			Image: r.AgentImage,
-			Args:  []string{"agent"},
+			Name:      "agent",
+			Image:     r.AgentImage,
+			Args:      []string{"agent"},
+			Resources: *r.AgentResources.DeepCopy(),
 			// The agent modifies host networking (create egr0, add the floating IP),
 			// which needs CAP_NET_ADMIN in the process's EFFECTIVE set. That requires
 			// running as ROOT: a privileged container running as non-root (the distroless
@@ -449,6 +452,7 @@ func Run(args []string) {
 		probeAddr   = fs.String("health-probe-bind-address", ":8081", "health probe endpoint")
 		leaderElect = fs.Bool("leader-elect", false, "enable leader election")
 		agentImage  = fs.String("agent-image", "", "image for the per-node agent pods")
+		agentRes    = fs.String("agent-resources", "", "requests and limits of the agent container, as JSON (default: $AGENT_RESOURCES)")
 	)
 	_ = fs.Parse(args)
 
@@ -463,6 +467,12 @@ func Run(args []string) {
 	image := *agentImage
 	if env := os.Getenv("AGENT_IMAGE"); image == "" && env != "" {
 		image = env
+	}
+
+	resources, err := parseResources(*agentRes, os.Getenv("AGENT_RESOURCES"))
+	if err != nil {
+		l.Error(err, "invalid agent resources")
+		os.Exit(1)
 	}
 
 	scheme := runtime.NewScheme()
@@ -486,6 +496,7 @@ func Run(args []string) {
 		Scheme:          mgr.GetScheme(),
 		HCloud:          hcloud.New(token),
 		AgentImage:      image,
+		AgentResources:  resources,
 		AgentSA:         envOr("AGENT_SERVICE_ACCOUNT", "hcloud-egress-gateway-controller"),
 		Namespace:       envOr("POD_NAMESPACE", "egress-system"),
 		TokenSecretName: envOr("HCLOUD_TOKEN_SECRET_NAME", "hcloud-egress-token"),
@@ -501,6 +512,24 @@ func Run(args []string) {
 		l.Error(err, "manager exited with error")
 		os.Exit(1)
 	}
+}
+
+// parseResources reads the agent container's requests and limits from the flag, or else
+// from the environment, as the JSON of a ResourceRequirements. Neither leaves the agent
+// without resources, as before the setting existed.
+func parseResources(flagValue, envValue string) (corev1.ResourceRequirements, error) {
+	var res corev1.ResourceRequirements
+	raw := flagValue
+	if raw == "" {
+		raw = envValue
+	}
+	if raw == "" {
+		return res, nil
+	}
+	if err := json.Unmarshal([]byte(raw), &res); err != nil {
+		return res, fmt.Errorf("parse agent resources %q: %w", raw, err)
+	}
+	return res, nil
 }
 
 func envOr(key, def string) string {
