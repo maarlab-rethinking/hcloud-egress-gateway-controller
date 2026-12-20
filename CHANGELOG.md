@@ -6,6 +6,13 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- The agent pods get the requests and limits in the chart's `agent.resources`. The chart
+  documented them as the agent's defaults, but the controller created the agent container
+  without resources, so the agents ran as BestEffort, the first pods a node evicts or its
+  OOM handler kills. The controller reads them from the new `--agent-resources` flag or
+  the `AGENT_RESOURCES` environment variable, which the chart sets.
+
 ## [0.2.9] - 2026-12-16
 
 ### Security
