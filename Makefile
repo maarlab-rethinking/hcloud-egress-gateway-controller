@@ -67,7 +67,7 @@ test-netlink: ## the agent's netlink tests, as root in a user and network namesp
 	unshare -rn bin/agent.test -test.run Interface -test.v
 
 # Cilium datapath e2e on kind (ADR-0010). Needs docker, kind, helm, kubectl.
-CILIUM_VERSION ?= 1.20.5
+CILIUM_VERSION ?= 1.20.6
 e2e-up: ## kind cluster + Cilium $(CILIUM_VERSION) + upstream + simulated gateways
 	CILIUM_VERSION=$(CILIUM_VERSION) ./hack/e2e/up.sh
 e2e: ## run the e2e against the environment e2e-up brought up

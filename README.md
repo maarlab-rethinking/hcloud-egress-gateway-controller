@@ -102,7 +102,7 @@ make test                        # unit tests (fake client + fake hcloud)
 make test-netlink                # the agent's egr0 handling, in a network namespace of its own
 make lint vet helm-lint
 make generate manifests api-docs # after changing api/ or the +kubebuilder markers
-make e2e-up e2e e2e-down CILIUM_VERSION=1.20.5   # datapath e2e on kind (docker, kind, helm)
+make e2e-up e2e e2e-down CILIUM_VERSION=1.20.6   # datapath e2e on kind (docker, kind, helm)
 ```
 
 Tools are pinned in the `Makefile`. `make manifests` generates the CRD and the ClusterRole into the
