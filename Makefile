@@ -62,6 +62,9 @@ build: fmt
 	CGO_ENABLED=0 go build -o bin/manager ./cmd
 test:
 	go test ./...
+test-netlink: ## the agent's netlink tests, as root in a user and network namespace of their own
+	go test -c -o bin/agent.test ./internal/agent/
+	unshare -rn bin/agent.test -test.run Interface -test.v
 
 # Cilium datapath e2e on kind (ADR-0010). Needs docker, kind, helm, kubectl.
 CILIUM_VERSION ?= 1.20.5

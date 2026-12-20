@@ -11,6 +11,7 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
@@ -124,8 +125,9 @@ func (c *config) assertOnce(ctx context.Context, l logr, k8s kubernetes.Interfac
 	return nil
 }
 
-// ensureInterface creates the egress link (if missing) and puts the floating IP on it,
-// so interface-mode SNAT (or host routing) uses the floating IP as source.
+// ensureInterface creates the egress link (if missing: a previous agent on this node may
+// have left it down, ADR-0011), brings it up and puts the floating IP on it, so the
+// floating IP is a local address the SNAT can use as source.
 //
 // The link is a dummy (the idiomatic single interface for holding an IP; the module is
 // built-in on essentially all kernels). Creating a link in the host netns needs
@@ -206,18 +208,59 @@ func (c *config) unlabelNode(ctx context.Context, k8s kubernetes.Interface) erro
 	return err
 }
 
-// cleanup runs on graceful shutdown: drop the node labels and tear the interface down
-// (best-effort; the controller GC covers ungraceful node loss).
+// cleanup runs on graceful shutdown: drop the node labels and take the floating IP off
+// the interface (best-effort; the controller GC covers ungraceful node loss).
 func (c *config) cleanup(l logr, k8s kubernetes.Interface) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := c.unlabelNode(ctx, k8s); err != nil {
 		l.Info("cleanup: unlabel node failed", "err", err.Error())
 	}
-	if link, err := netlink.LinkByName(c.iface); err == nil {
-		_ = netlink.LinkDel(link)
+	if err := c.releaseInterface(); err != nil {
+		l.Info("cleanup: release interface failed", "err", err.Error())
 	}
 	l.Info("cleaned up egress gateway")
+}
+
+// releaseInterface takes this agent's floating IP off the egress link and sets the link
+// down once no global address is left on it, but never deletes it (ADR-0011). Cilium
+// sets rp_filter on a gateway's egress interface and never forgets it: its sysctl
+// reconciler rewrites the setting every 10 minutes for as long as the agent runs, so a
+// deleted link leaves it failing on the missing /proc/sys path and the node's Cilium
+// agent Degraded until it restarts. A link without the floating IP selects nothing —
+// the cilium backend finds the gateway's interface by that IP — and the next agent to
+// land here reuses it (ensureInterface). The link may be shared: two gateways with the
+// same spec.egressInterface on one node each hold their own IP on it, so only this
+// agent's IP is removed, and the link stays up while another one is left.
+func (c *config) releaseInterface() error {
+	link, err := netlink.LinkByName(c.iface)
+	if err != nil {
+		var notFound netlink.LinkNotFoundError
+		if errors.As(err, &notFound) {
+			return nil
+		}
+		return err
+	}
+	addr, err := netlink.ParseAddr(c.ipAddr + "/" + c.ipMask)
+	if err != nil {
+		return err
+	}
+	if err := netlink.AddrDel(link, addr); err != nil && !errors.Is(err, syscall.EADDRNOTAVAIL) {
+		return fmt.Errorf("remove %s from %s: %w", c.ipAddr, c.iface, err)
+	}
+	left, err := netlink.AddrList(link, netlink.FAMILY_ALL)
+	if err != nil {
+		return err
+	}
+	for _, a := range left {
+		if a.IP.IsGlobalUnicast() {
+			return nil
+		}
+	}
+	if err := netlink.LinkSetDown(link); err != nil {
+		return fmt.Errorf("link down %s: %w", c.iface, err)
+	}
+	return nil
 }
 
 // --- config / helpers ---
