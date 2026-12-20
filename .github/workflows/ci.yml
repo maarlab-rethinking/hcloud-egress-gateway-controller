@@ -37,6 +37,13 @@ jobs:
         run: go build ./...
       - name: test
         run: go test -race -cover ./...
+      # They skip as a normal user: they need CAP_NET_ADMIN in a network namespace of
+      # their own (internal/agent/link_test.go).
+      - name: agent netlink tests (root)
+        run: |
+          sudo modprobe dummy
+          go test -c -o "$RUNNER_TEMP/agent.test" ./internal/agent/
+          sudo "$RUNNER_TEMP/agent.test" -test.run Interface -test.v
 
   generated:
     name: generated files up to date

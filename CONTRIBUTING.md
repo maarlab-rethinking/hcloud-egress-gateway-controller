@@ -17,6 +17,7 @@ exempt, by author.
 
 ```console
 make test lint helm-lint          # unit tests, golangci-lint, helm lint
+make test-netlink                 # the agent's egr0 handling; needs unprivileged user namespaces
 make generate manifests api-docs  # after touching api/ or an RBAC marker; CI fails on drift
 make e2e-up e2e e2e-down          # the Cilium datapath on kind; needs Docker, kind, helm, kubectl
 ```

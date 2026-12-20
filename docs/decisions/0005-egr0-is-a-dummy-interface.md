@@ -18,7 +18,9 @@ reverted.
 ## Decision
 
 `egr0` (name configurable via `spec.egressInterface`, default `egr0`) is a **dummy** link. The agent
-creates it if missing, brings it up, and puts the floating IP on it with `AddrReplace`. A dummy is the
+creates it if missing, brings it up, and puts the floating IP on it with `AddrReplace`. On the way out it
+takes its address off and sets the link down, but keeps it
+([ADR-0011](0011-keep-egr0-when-the-agent-leaves.md)). A dummy is the
 idiomatic single-purpose interface for holding an address and needs no peer, no module install and no
 routing of its own.
 

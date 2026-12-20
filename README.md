@@ -99,6 +99,7 @@ How to propose a change, and how it is checked and merged: [CONTRIBUTING.md](CON
 
 ```console
 make test                        # unit tests (fake client + fake hcloud)
+make test-netlink                # the agent's egr0 handling, in a network namespace of its own
 make lint vet helm-lint
 make generate manifests api-docs # after changing api/ or the +kubebuilder markers
 make e2e-up e2e e2e-down CILIUM_VERSION=1.20.5   # datapath e2e on kind (docker, kind, helm)
@@ -111,8 +112,9 @@ pre-commit hooks (`pre-commit install`) run the generated-files check, helm lint
 one-manifest-per-file rule. The datapath e2e runs the rendered policy against a real Cilium on kind,
 for every supported minor and the next pre-release, weekly as well as on changes, so a Cilium release
 that breaks the egress path is seen before a cluster adopts it
-([ADR-0010](docs/decisions/0010-cilium-datapath-e2e-matrix.md)). The agent's netlink path and the real
-Hetzner client run only on a cluster, not in CI.
+([ADR-0010](docs/decisions/0010-cilium-datapath-e2e-matrix.md)). The agent's handling of `egr0` is
+tested in a network namespace of its own; its `nft` rules and the real Hetzner client run only on a
+cluster, not in CI.
 
 CI builds with the newest patch release of the Go minor in `GO_VERSION`, not with the `go` directive
 of `go.mod`, which is only the minimum. govulncheck runs on every push and daily, so a vulnerability

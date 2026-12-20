@@ -101,6 +101,28 @@ cleaned up by the controller on its next pass (it removes the `gateway` and `flo
 Cilium moves that gateway's pods to the others. If it lingers, the controller is not reconciling —
 check the controller pod is `Running` and is the leader, and [force a reconcile](#forcing-a-reconcile).
 
+## Cilium is Degraded on a node that used to be a gateway
+
+`cilium-dbg status --all-health` on the node shows
+
+```
+agent.datapath.sysctl job-reconcile Degraded 1 error(s): could not open the sysctl file
+/host/proc/sys/net/ipv4/conf/egr0/rp_filter: ... no such file or directory
+```
+
+and the `CiliumAgentModuleDegraded` alert fires for it. An agent before v0.2.11 left the node and
+deleted `egr0`, and Cilium keeps rewriting the `rp_filter` it set there while the node was a gateway
+([ADR-0011](decisions/0011-keep-egr0-when-the-agent-leaves.md)). Egress is not affected. Restart that
+node's Cilium agent, which starts with an empty sysctl table:
+
+```console
+kubectl -n kube-system delete pod -l k8s-app=cilium --field-selector spec.nodeName=<node>
+```
+
+From v0.2.11 the agent keeps the link, so this only happens when something else deletes `egr0`, or
+once, in the upgrade to v0.2.11 itself, whose rollout shuts down agents of the previous version. A down
+`egr0` without an address on a node that is no longer a gateway is expected.
+
 ## Forcing a reconcile
 
 The controller reconciles each CR on spec changes, on changes to nodes it is a gateway for, and every
@@ -110,5 +132,5 @@ The controller reconciles each CR on spec changes, on changes to nodes it is a g
 kubectl -n egress-system rollout restart deployment hcloud-egress-gateway
 ```
 
-To force an agent to re-assert its node (re-assign the floating IP, recreate `egr0`, relabel), delete
+To force an agent to re-assert its node (re-assign the floating IP, set up `egr0`, relabel), delete
 its pod; the StatefulSet recreates it and `assertOnce` runs on start.

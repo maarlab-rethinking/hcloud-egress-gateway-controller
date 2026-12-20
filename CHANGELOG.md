@@ -6,6 +6,14 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- An agent leaving a node keeps `egr0`: it takes its floating IP off and sets the link down,
+  instead of deleting it. Cilium keeps rewriting the `rp_filter` it set on a former gateway's
+  interface every 10 minutes, so a deleted link left that node's Cilium agent `Degraded` until it
+  restarted (ADR-0011). A down `egr0` without an address now stays on every node that has hosted
+  an agent, until it reboots. The upgrade to this release still hits the bug once: the agents it
+  shuts down run the previous version, so restart the Cilium agent of each node they leave (runbook).
+
 ## [0.2.10] - 2026-12-20
 
 ### Fixed

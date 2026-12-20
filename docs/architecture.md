@@ -99,7 +99,8 @@ seconds** (self-heal), and makes the node's state true and idempotent:
 
 1. Read the node, derive the Hetzner **server ID** from `spec.providerID` (`hcloud://<id>`).
 2. **Assign** its floating IP to that server (no-op if already there).
-3. **`ensureInterface`**: create `egr0` as a **dummy** link if missing
+3. **`ensureInterface`**: create `egr0` as a **dummy** link if missing, or reuse the one a previous agent
+   left
    ([ADR-0005](decisions/0005-egr0-is-a-dummy-interface.md)), bring it up, and put the floating IP on
    it as a `/32`. It deliberately does **not** touch `rp_filter`
    ([ADR-0004](decisions/0004-never-raise-conf-all-rp-filter.md)).
@@ -109,7 +110,10 @@ seconds** (self-heal), and makes the node's state true and idempotent:
    only while the node is `Ready`; otherwise remove the labels, so the agent agrees with the
    controller's GC instead of re-adding what it removed every 30 s.
 
-On `SIGTERM` the agent removes the two node labels and deletes `egr0` (best-effort); ungraceful node
+On `SIGTERM` the agent removes the two node labels and takes its floating IP off `egr0`, setting the
+link down once no other address is on it, but keeps the link: Cilium keeps rewriting `rp_filter` on a
+former gateway's interface and goes `Degraded` when it is gone
+([ADR-0011](decisions/0011-keep-egr0-when-the-agent-leaves.md)). All of it is best-effort; ungraceful node
 loss is covered by the controller's label GC in step 6 above. The agent never unassigns its floating
 IP on the way out: a rolling restart or a drain would otherwise drop the address it is about to claim
 again, and a region that leaves the spec is released by the controller in step 5.
@@ -146,8 +150,12 @@ under `Retain`.
   cluster, and asserts the source IPs the upstream sees: unlabelled pods from their node, labelled pods
   spread across every floating IP, and failover when a gateway goes away. It runs on every supported
   Cilium minor and the next pre-release, weekly as well as on changes.
-- **Not covered automatically**: the agent's netlink path (`egr0`, addresses, `nft`) and the real
-  Hetzner API client run only on a real node against the real API; they are exercised by deploying,
-  not in CI (the e2e sets up `egr0` from the shell). Interactions with the rest of a production node —
+- **The agent's `egr0` handling** runs for real in a network namespace of its own: setting up the link
+  and its address, reusing a link a previous agent left, and releasing it on the way out without
+  deleting it ([ADR-0011](decisions/0011-keep-egr0-when-the-agent-leaves.md)). It needs root there, so
+  `make test-netlink` runs it in a user namespace and CI with sudo; a plain `go test` skips it.
+- **Not covered automatically**: the agent's `nft` rules and the real Hetzner API client run only on a
+  real node against the real API; they are exercised by deploying, not in CI (the e2e sets up `egr0`
+  from the shell). Interactions with the rest of a production node —
   the one [ADR-0004](decisions/0004-never-raise-conf-all-rp-filter.md) is about — and any CNI other
   than Cilium are still only seen on a real cluster.
