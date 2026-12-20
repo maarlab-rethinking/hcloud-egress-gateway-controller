@@ -18,7 +18,7 @@
 # IPs" are TEST-NET-3 (203.0.113.0/24). Keep these values in step with test/e2e.
 set -euo pipefail
 
-CILIUM_VERSION=${CILIUM_VERSION:?set CILIUM_VERSION, e.g. 1.20.5}
+CILIUM_VERSION=${CILIUM_VERSION:?set CILIUM_VERSION, e.g. 1.20.6}
 CLUSTER=${E2E_CLUSTER:-heg-e2e}
 NODE_IMAGE=${E2E_NODE_IMAGE:-kindest/node:v1.37.0}
 SUBNET=198.18.0.0/24

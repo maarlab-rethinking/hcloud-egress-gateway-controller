@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.11] - 2026-12-20
+
 ### Fixed
 - An agent leaving a node keeps `egr0`: it takes its floating IP off and sets the link down,
   instead of deleting it. Cilium keeps rewriting the `rp_filter` it set on a former gateway's
@@ -103,7 +105,8 @@ All notable changes are recorded here. The format follows
 - `HetznerEgressGateway`: fixed egress source IPs for selected pods from Hetzner Cloud floating
   IPs, managed or bring-your-own, with a Cilium egress gateway or host-routing backend.
 
-[Unreleased]: https://github.com/maarlab-rethinking/hcloud-egress-gateway-controller/compare/v0.2.10...HEAD
+[Unreleased]: https://github.com/maarlab-rethinking/hcloud-egress-gateway-controller/compare/v0.2.11...HEAD
+[0.2.11]: https://github.com/maarlab-rethinking/hcloud-egress-gateway-controller/compare/v0.2.10...v0.2.11
 [0.2.10]: https://github.com/maarlab-rethinking/hcloud-egress-gateway-controller/compare/v0.2.9...v0.2.10
 [0.2.9]: https://github.com/maarlab-rethinking/hcloud-egress-gateway-controller/compare/v0.2.8...v0.2.9
 [0.2.8]: https://github.com/maarlab-rethinking/hcloud-egress-gateway-controller/compare/v0.2.7...v0.2.8
